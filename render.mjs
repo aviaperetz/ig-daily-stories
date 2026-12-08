@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url";
 
 const root = resolve(".");
 const chrome = "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const stories = JSON.parse(readFileSync("stories.json", "utf8"));
+const days = JSON.parse(readFileSync("stories.json", "utf8")).filter((d) => d.frames);
+const stories = days.flatMap((d) => d.frames.map((f, i) => ({ body: "", kicker: "", ...f, id: `${d.id}-${i + 1}`, cta: i === d.frames.length - 1 ? d.cta || "" : "" })));
 const u = (p) => pathToFileURL(resolve(root, p)).href;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>");
 const BG = { beige: ["#F3EBDD", "#E9DCC6", "#26384D", "#5E93BF"], navy: ["#26384D", "#1c2a3a", "#F3EBDD", "#9CC3E0"], blue: ["#9CC3E0", "#5E93BF", "#26384D", "#F3EBDD"] };
@@ -29,7 +30,7 @@ body{font-family:H;color:${fg};background:linear-gradient(160deg,${c1},${c2});po
 .c{margin-top:60px;font-weight:800;font-size:44px;line-height:1.35;background:${photo ? "#F3EBDD" : fg};color:${photo ? "#26384D" : c1};padding:28px 40px;border-radius:28px;text-align:center}
 .sig{position:absolute;bottom:310px;left:0;right:0;text-align:center;font-weight:700;font-size:32px;opacity:.7}
 </style></head><body>${photo ? '<div class="ph"></div><div class="sh"></div>' : ""}
-<div class="box"><div class="k">${esc(s.kicker)}</div><div class="t">${esc(s.title)}</div><div class="b">${esc(s.body)}</div>${s.cta ? `<div class="c">${esc(s.cta)}</div>` : ""}</div>
+<div class="box">${s.kicker ? `<div class="k">${esc(s.kicker)}</div>` : ""}<div class="t">${esc(s.title)}</div>${s.body ? `<div class="b">${esc(s.body)}</div>` : ""}${s.cta ? `<div class="c">${esc(s.cta)}</div>` : ""}</div>
 <div class="sig">אביה פרץ · פשוט להתחתן</div></body></html>`;
   writeFileSync(`stories/${s.id}.html`, html);
   const png = resolve(`stories/${s.id}.png`);

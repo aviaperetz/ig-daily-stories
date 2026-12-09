@@ -1,0 +1,36 @@
+name: story-loop
+# Self-renewing runner: checks every 10 min for ~5.5h, then re-dispatches itself.
+# Does not depend on GitHub's unreliable cron. The hourly cron in story.yml is only a fallback.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 */6 * * *"
+permissions:
+  contents: write
+  actions: write
+concurrency: story-loop
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check every 10 minutes
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IMAGE_BASE: https://raw.githubusercontent.com/${{ github.repository }}/main/stories
+        run: |
+          git config user.name "story-bot"; git config user.email "story-bot@users.noreply.github.com"
+          for i in $(seq 1 32); do
+            git pull -q --rebase || true
+            node post.mjs || echo "post failed, will retry"
+            if ! git diff --quiet posted.json; then git commit -qm "Log posted story" posted.json && git push -q || true; fi
+            sleep 600
+          done
+      - name: Start next round
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run loop.yml -R ${{ github.repository }}

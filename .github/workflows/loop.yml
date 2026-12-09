@@ -27,7 +27,8 @@ jobs:
           for i in $(seq 1 32); do
             git pull -q --rebase || true
             node post.mjs || echo "post failed, will retry"
-            if ! git diff --quiet posted.json; then git commit -qm "Log posted story" posted.json && git push -q || true; fi
+            node post-feed.mjs || echo "feed post failed, will retry"
+            git add posted.json feed-posted.json 2>/dev/null; git diff --cached --quiet || { git commit -qm "Log posted" && git push -q || true; }
             sleep 600
           done
       - name: Start next round

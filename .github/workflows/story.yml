@@ -1,8 +1,7 @@
 name: daily-story
 on:
   schedule:
-    - cron: "5 7 * * 0-5"   # 09:05 Israel (winter, UTC+2) Sun-Fri
-    - cron: "35 17 * * 6"   # 19:35 Israel Saturday night, after Shabbat
+    - cron: "17 * * * *"    # hourly; post.mjs only posts what is due (within 6h)
   workflow_dispatch:
 permissions:
   contents: write

@@ -1,5 +1,5 @@
 name: story-loop
-# Self-renewing runner: checks every 10 min for ~5.5h, then re-dispatches itself.
+# Self-renewing runner: checks every 5 min for ~5.5h, then re-dispatches itself.
 # Does not depend on GitHub's unreliable cron. The hourly cron in story.yml is only a fallback.
 on:
   workflow_dispatch:
@@ -17,19 +17,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Check every 10 minutes
+      - name: Check every 5 minutes
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IMAGE_BASE: https://raw.githubusercontent.com/${{ github.repository }}/main/stories
         run: |
           git config user.name "story-bot"; git config user.email "story-bot@users.noreply.github.com"
-          for i in $(seq 1 32); do
+          for i in $(seq 1 64); do
             git pull -q --rebase || true
             node post.mjs || echo "post failed, will retry"
             node post-feed.mjs || echo "feed post failed, will retry"
             git add posted.json feed-posted.json 2>/dev/null; git diff --cached --quiet || { git commit -qm "Log posted" && git push -q || true; }
-            sleep 600
+            sleep 300
           done
       - name: Start next round
         if: always()

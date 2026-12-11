@@ -1,6 +1,7 @@
 // Posts the feed item (reel / carousel / image) that is due now (within 6h, not yet posted).
 // Env: IG_TOKEN, IG_USER_ID, REPO (owner/name). Logs to feed-posted.json.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { fbReel, fbPhotos } from "./fb.mjs";
 
 const V = "v27.0";
 const { IG_TOKEN, IG_USER_ID = "17841474439041228", REPO = "aviaperetz/ig-daily-stories" } = process.env;
@@ -49,6 +50,7 @@ if (due.type === "reel") {
 await ready(c.id);
 const p = await graph(`${IG_USER_ID}/media_publish`, { creation_id: c.id }, "POST");
 const info = await graph(p.id, { fields: "permalink" });
-log[due.id] = { media_id: p.id, permalink: info.permalink, at: new Date().toISOString() };
+const fb = due.type === "reel" ? await fbReel(url(due.media[0]), due.caption) : await fbPhotos(due.media.map(url), due.caption);
+log[due.id] = { media_id: p.id, permalink: info.permalink, fb, at: new Date().toISOString() };
 writeFileSync("feed-posted.json", JSON.stringify(log, null, 1));
 console.log("Published", due.id, info.permalink);
